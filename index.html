@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HomeLedger — Household Budget Planner</title>
+<meta name="description" content="A friendly household budget planner: track income and spending, set category budgets, plan bills and reach savings goals.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark" aria-hidden="true">🏠</div>
+    <div>
+      <h1>HomeLedger</h1>
+      <p class="tagline">Your household budget, calm and clear — every rupiah accounted for.</p>
+    </div>
+  </div>
+  <div class="topbar-controls">
+    <div class="month-nav" role="group" aria-label="Choose month">
+      <button id="prevMonth" class="icon-btn" aria-label="Previous month">‹</button>
+      <span id="monthLabel" class="month-label">Month</span>
+      <button id="nextMonth" class="icon-btn" aria-label="Next month">›</button>
+    </div>
+    <label class="currency-label">Currency
+      <select id="currencySelect" aria-label="Currency">
+        <option value="USD">USD $</option>
+        <option value="IDR">IDR Rp</option>
+        <option value="EUR">EUR €</option>
+        <option value="GBP">GBP £</option>
+      </select>
+    </label>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="cards" aria-label="Monthly summary">
+    <article class="card income">
+      <h2>Income</h2>
+      <p class="amount" id="sumIncome">—</p>
+      <p class="hint" id="sumIncomeHint"></p>
+    </article>
+    <article class="card expense">
+      <h2>Expenses</h2>
+      <p class="amount" id="sumExpense">—</p>
+      <p class="hint" id="sumExpenseHint"></p>
+    </article>
+    <article class="card balance">
+      <h2>Balance</h2>
+      <p class="amount" id="sumBalance">—</p>
+      <p class="hint">Income minus expenses</p>
+    </article>
+    <article class="card savings">
+      <h2>Savings rate</h2>
+      <p class="amount" id="sumRate">—</p>
+      <p class="hint">Share of income kept</p>
+    </article>
+  </section>
+
+  <section class="panel charts">
+    <div class="chart-box">
+      <h2>Spending by category</h2>
+      <canvas id="donutChart" width="260" height="260" aria-label="Donut chart of expenses by category"></canvas>
+      <ul id="donutLegend" class="legend"></ul>
+    </div>
+    <div class="chart-box wide">
+      <h2>Income vs expenses — last 6 months</h2>
+      <canvas id="barChart" height="260" aria-label="Bar chart of income and expenses for the last six months"></canvas>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Add a transaction</h2>
+    </div>
+    <form id="txForm" class="tx-form">
+      <label>Type
+        <select id="txType" required>
+          <option value="expense">Expense</option>
+          <option value="income">Income</option>
+        </select>
+      </label>
+      <label>Category
+        <select id="txCategory" required></select>
+      </label>
+      <label>Amount
+        <input id="txAmount" type="number" min="0.01" step="0.01" placeholder="0.00" required>
+      </label>
+      <label>Date
+        <input id="txDate" type="date" required>
+      </label>
+      <label class="grow">Note
+        <input id="txNote" type="text" maxlength="60" placeholder="e.g. Weekly groceries">
+      </label>
+      <button type="submit" class="primary-btn">Add</button>
+    </form>
+    <p id="formError" class="error" role="alert"></p>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Category budgets</h2>
+      <span class="panel-note">Set a monthly limit per category — bars warn you before you overspend.</span>
+    </div>
+    <div id="budgetList" class="budget-list"></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Savings goals</h2>
+      <span class="panel-note">Little by little, on purpose.</span>
+    </div>
+    <div id="goalList" class="goal-list"></div>
+    <form id="goalForm" class="inline-form">
+      <label>Goal name <input id="goalName" type="text" maxlength="40" placeholder="e.g. Family holiday" required></label>
+      <label>Target <input id="goalTarget" type="number" min="1" step="0.01" placeholder="0.00" required></label>
+      <button type="submit" class="primary-btn">Add goal</button>
+    </form>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Bills &amp; recurring payments</h2>
+      <span class="panel-note">Fixed costs, never a surprise.</span>
+    </div>
+    <div id="billList" class="bill-list"></div>
+    <form id="billForm" class="inline-form">
+      <label>Bill name <input id="billName" type="text" maxlength="40" placeholder="e.g. Electricity" required></label>
+      <label>Amount <input id="billAmount" type="number" min="0.01" step="0.01" placeholder="0.00" required></label>
+      <label>Due day <input id="billDay" type="number" min="1" max="31" placeholder="1–31" required></label>
+      <button type="submit" class="primary-btn">Add bill</button>
+    </form>
+    <p class="panel-note" id="billTotal"></p>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Transactions</h2>
+      <div class="tx-tools">
+        <input id="txSearch" type="search" placeholder="Search notes or categories…" aria-label="Search transactions">
+        <select id="txFilter" aria-label="Filter by category">
+          <option value="">All categories</option>
+        </select>
+        <button id="exportCsv" class="ghost-btn" type="button">Export CSV</button>
+        <button id="clearData" class="ghost-btn danger" type="button">Clear all data</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="tx-table">
+        <thead>
+          <tr><th>Date</th><th>Note</th><th>Category</th><th class="num">Amount</th><th></th></tr>
+        </thead>
+        <tbody id="txBody"></tbody>
+      </table>
+    </div>
+    <p id="txEmpty" class="empty">No transactions for this month yet. Add your first one above.</p>
+  </section>
+
+  <footer class="foot">
+    <p>HomeLedger keeps everything in your browser (localStorage) — no account, no server, your numbers stay yours.</p>
+  </footer>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>
