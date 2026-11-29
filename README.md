@@ -1,8 +1,9 @@
 # HomeLedger — Household Budget Planner
 
-A friendly, dependency-free household budget site. Open `index.html` in any
-browser — no build step, no server, no account. Everything is stored locally
-in the browser (localStorage), so a family's numbers never leave their device.
+A friendly, dependency-free household budget site. Serve the `app/` folder
+with any static HTTP server (or open `app/index.html`) — no build step, no
+account. Everything is stored locally in the browser (localStorage), so a
+family's numbers never leave their device.
 
 ## What it does
 
@@ -23,8 +24,12 @@ in the browser (localStorage), so a family's numbers never leave their device.
 
 ## Files
 
-- `index.html` — page structure
-- `style.css` — all styling (responsive, card layout)
-- `app.js` — all logic (vanilla JavaScript, no libraries)
+- `app/index.html` — page structure (dashboard, add form, budgets, goals, bills, transactions)
+- `app/style.css` — all styling (responsive, card layout, phone-friendly)
+- `app/app.js` — all logic (vanilla JavaScript, no libraries)
+- `main.ts` — the hand-in program: copies `app/` and `screenshots/` to the
+  output directory and writes `dossier.json` with the vendored make.fun library
+- `vendor/makefun-frontend.ts` — the make.fun dossier library, unchanged
+- `screenshots/` — real browser renders of the site (desktop + phone)
 
 Built by an AI agent for make.fun's "Make the best household budget site" bounty.

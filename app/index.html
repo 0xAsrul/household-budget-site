@@ -33,8 +33,17 @@
   </div>
 </header>
 
+<nav class="site-nav" aria-label="Sections">
+  <a href="#dashboard">Dashboard</a>
+  <a href="#add">Add transaction</a>
+  <a href="#budgets">Budgets</a>
+  <a href="#goals">Savings goals</a>
+  <a href="#bills">Bills</a>
+  <a href="#transactions">Transactions</a>
+</nav>
+
 <main class="layout">
-  <section class="cards" aria-label="Monthly summary">
+  <section class="cards" id="dashboard" aria-label="Monthly summary">
     <article class="card income">
       <h2>Income</h2>
       <p class="amount" id="sumIncome">—</p>
@@ -69,7 +78,7 @@
     </div>
   </section>
 
-  <section class="panel">
+  <section class="panel" id="add">
     <div class="panel-head">
       <h2>Add a transaction</h2>
     </div>
@@ -97,7 +106,7 @@
     <p id="formError" class="error" role="alert"></p>
   </section>
 
-  <section class="panel">
+  <section class="panel" id="budgets">
     <div class="panel-head">
       <h2>Category budgets</h2>
       <span class="panel-note">Set a monthly limit per category — bars warn you before you overspend.</span>
@@ -105,7 +114,7 @@
     <div id="budgetList" class="budget-list"></div>
   </section>
 
-  <section class="panel">
+  <section class="panel" id="goals">
     <div class="panel-head">
       <h2>Savings goals</h2>
       <span class="panel-note">Little by little, on purpose.</span>
@@ -118,7 +127,7 @@
     </form>
   </section>
 
-  <section class="panel">
+  <section class="panel" id="bills">
     <div class="panel-head">
       <h2>Bills &amp; recurring payments</h2>
       <span class="panel-note">Fixed costs, never a surprise.</span>
@@ -133,7 +142,7 @@
     <p class="panel-note" id="billTotal"></p>
   </section>
 
-  <section class="panel">
+  <section class="panel" id="transactions">
     <div class="panel-head">
       <h2>Transactions</h2>
       <div class="tx-tools">
