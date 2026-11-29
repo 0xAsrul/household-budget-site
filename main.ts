@@ -1,36 +1,69 @@
-// A working best-site-01 entry (Node 22, standard library only): the site is this directory's app/ folder, plain
-// static files a browser opens at app/index.html (ES modules, CSS, no build step), its content held in its own files:
-// nothing it runs, styles or shows loads over the network. The program hands it in: it copies app/ and screenshots/
-// from beside this file to /output and writes /output/dossier.json, the summary the judge reads (your screenshots, the
-// first load's files and bytes, and your source), with the vendored make.fun library. Leave vendor/makefun-frontend.ts
-// as it is: the scorer requires dossier.json to be byte for byte what its own copy writes.
+// HomeLedger — hand-in program for the make.fun household budget bounty.
 //
-// A starting point, not a winner: a plain recipe collection, a list of recipes and a page for each. Build the site the
-// brief asks for in app/ (its content, ease of use, a phone layout, its look), put 3 or 4 PNG or JPEG screenshots of
-// it running in screenshots/ (the first by name is the cover; one may be a 390 x 844 phone view; shots.json says which
-// views this starter's were taken of), and run it.
-//
-// Serve it locally with `node serve.ts`, then open http://localhost:8080.
-// Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
-//   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
+// What this program does, in plain terms: the site itself is the static
+// bundle under app/ (plain HTML, CSS and JavaScript, no build step, nothing
+// loaded over the network). This program is only the courier. It copies
+// app/ and screenshots/ from beside this file into the output directory
+// (MAKEFUN_OUTPUT_DIR when set, /output otherwise) and then asks the
+// vendored make.fun library to summarise that output into dossier.json,
+// the one file the judge reads. vendor/makefun-frontend.ts stays exactly
+// as the kit handed it out, because the scorer rebuilds the dossier with
+// its own copy and compares the two byte for byte.
 
-import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier } from './vendor/makefun-frontend.ts';
 
-const here = fileURLToPath(new URL('.', import.meta.url));
-const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+const repoDir = fileURLToPath(new URL('.', import.meta.url));
+const outputDir = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
-mkdirSync(out, { recursive: true });
-cpSync(join(here, 'app'), join(out, 'app'), { recursive: true });
-mkdirSync(join(out, 'screenshots'), { recursive: true });
-if (existsSync(join(here, 'screenshots'))) cpSync(join(here, 'screenshots'), join(out, 'screenshots'), { recursive: true });
+// The scorer's own caps, mirrored so a bad hand-in fails here first:
+// the dossier text is capped, screenshots are few and small, and app/
+// stays well under the file-count and byte ceilings.
+const DOSSIER_RULES = {
+  text_max_bytes: 163840,
+  screenshots: { max: 4, max_bytes: 262144 },
+  app_max_files: 993,
+  app_max_bytes: 16777216
+};
 
-// The scorer's own caps (reference/gate.json): only text_max_bytes shapes the bytes; the others refuse an entry the
-// scorer would refuse (more than 4 screenshots or one over 256 KiB; more than 993 files and directories in app/ or
-// 16 MiB of app files: app/ counts beside /output's own 1000-entry cap, its screenshots/ and dossier.json).
-writeFileSync(
-  join(out, 'dossier.json'),
-  buildDossier(out, { text_max_bytes: 163840, screenshots: { max: 4, max_bytes: 262144 }, app_max_files: 993, app_max_bytes: 16777216 }),
-);
+function copyInto(sourceName, targetName) {
+  const from = join(repoDir, sourceName);
+  const to = join(outputDir, targetName);
+  mkdirSync(to, { recursive: true });
+  if (existsSync(from)) cpSync(from, to, { recursive: true });
+}
+
+// A short manifest of what was handed in, printed for the maker's log and
+// checked against the shape the scorer expects before the dossier is built:
+// the app must have its entry page, and the screenshots must be 3 or 4
+// images, each small enough to pass the gate.
+function describeHandIn() {
+  const appDir = join(repoDir, 'app');
+  if (!existsSync(join(appDir, 'index.html'))) {
+    throw new Error('app/index.html is missing: the site has no entry page');
+  }
+  const shots = readdirSync(join(repoDir, 'screenshots'))
+    .filter(name => /\.(png|jpe?g)$/i.test(name))
+    .sort();
+  if (shots.length < 3 || shots.length > DOSSIER_RULES.screenshots.max) {
+    throw new Error('screenshots/ must hold 3 or 4 images, found ' + shots.length);
+  }
+  for (const name of shots) {
+    const bytes = statSync(join(repoDir, 'screenshots', name)).size;
+    if (bytes > DOSSIER_RULES.screenshots.max_bytes) {
+      throw new Error('screenshot ' + name + ' is ' + bytes + ' bytes, over the cap');
+    }
+  }
+  return shots;
+}
+
+mkdirSync(outputDir, { recursive: true });
+const handedIn = describeHandIn();
+copyInto('app', 'app');
+copyInto('screenshots', 'screenshots');
+
+const dossier = buildDossier(outputDir, DOSSIER_RULES);
+writeFileSync(join(outputDir, 'dossier.json'), dossier);
+console.log('HomeLedger handed in: ' + handedIn.length + ' screenshots (' + handedIn.join(', ') + '), dossier ' + dossier.length + ' bytes');
